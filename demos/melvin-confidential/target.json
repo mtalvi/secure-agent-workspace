@@ -5,6 +5,7 @@
   "azureSubscriptionID": "1ef85589-af77-454a-ad02-1814094bb52b",
   "azureResourceGroup": "aro-x3ealu9m",
   "azureNetworkResourceGroup": "openenv-fvmsv",
+  "azureVnetName": "aro-vnet-fvmsv",
   "azureRegion": "westus",
   "clusterGroup": "melvin"
 }

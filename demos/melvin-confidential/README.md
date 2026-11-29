@@ -49,7 +49,8 @@ Run from this directory:
 ```sh
 ./demo.sh inspect
 ./demo.sh bootstrap-platform
-# Configure and verify the fresh confidential peer-pod infrastructure next.
+./demo.sh bootstrap-confidential
+# Wait for image import, 3/3 Kata workers and kata-remote before deployment.
 ./demo.sh deploy-inference
 ./demo.sh deploy-users
 ./demo.sh verify
@@ -64,6 +65,17 @@ It does not read an old local values-secret file. Per-user demo credentials are
 created later by `deploy-users`. West US needs at least 14 DCASv5 vCPUs for the
 selected 8+4+2 VM sizes. Confidential runtime installation and Azure outbound
 networking must pass before inference/workspace deployment.
+`bootstrap-confidential` requires the healthy OSC 1.13.1 CSV, creates an isolated
+192.168.240.0/24 VNet with a NAT gateway and peering, then installs the
+`melvin-confidential-foundation` release. It checks for CIDR overlap and refuses
+to adopt existing unowned Azure or Kubernetes resources. The worker subnet is
+not changed. The network IDs and ownership tags are saved in
+`foundation-network.json`. This network and Helm release form the retained OSC
+foundation, alongside the new KataConfig, and are not removed by demo cleanup.
+Kata installation rolls the three workers through machine-config updates;
+master nodes are excluded. Cloud credentials are taken from the current
+cluster's Secret, checked against the pinned subscription, and passed to Helm
+through a private file. Their values are never printed.
 
 The following two commands are retained for the original cluster's recovery;
 they are not prerequisites on a fresh cluster.

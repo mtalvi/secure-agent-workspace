@@ -11,6 +11,26 @@ KEY = "io.katacontainers.config.hypervisor.cc_init_data"
 SIZE = "io.katacontainers.config.hypervisor.machine_type"
 
 
+def test_fresh_confidential_foundation_excludes_control_plane(tmp_path):
+    values = tmp_path / "foundation.json"
+    values.write_text(json.dumps({"region": "westus", "resourceGroup": "demo-rg",
+        "subnetID": "/demo/subnet", "nsgID": "/demo/nsg", "initdata": "approved-policy",
+        "clusterID": "demo-cluster", "credentials": {"AZURE_CLIENT_SECRET": "test-fixture"}}))
+    rendered = subprocess.check_output(["helm", "template", "foundation", str(ROOT /
+        "demos/melvin-confidential/confidential-foundation"), "-n", "openshift-sandboxed-containers-operator",
+        "-f", str(values)], text=True)
+    objs = [x for x in yaml.safe_load_all(rendered) if x]
+    kata = next(x for x in objs if x["kind"] == "KataConfig")
+    assert kata["spec"]["enablePeerPods"] is True
+    expressions = kata["spec"]["kataConfigPoolSelector"]["matchExpressions"]
+    assert {x["key"]: x["operator"] for x in expressions} == {
+        "node-role.kubernetes.io/worker": "Exists", "node-role.kubernetes.io/master": "DoesNotExist",
+        "node-role.kubernetes.io/control-plane": "DoesNotExist"}
+    config = next(x for x in objs if x["metadata"]["name"] == "peer-pods-cm")["data"]
+    assert config["DISABLECVM"] == "false" and config["INITDATA"] == "approved-policy"
+    assert config["AZURE_IMAGE_ID"] == ""
+
+
 def test_gateway_toml_propagates_distinct_admin_annotations(tmp_path):
     annotations = {role: {KEY: "reviewed-policy", SIZE: size} for role, size in
                    [("workload", "Standard_DC4as_v5"), ("supervisor", "Standard_DC2as_v5")]}

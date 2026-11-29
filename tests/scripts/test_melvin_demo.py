@@ -21,7 +21,7 @@ def demo(monkeypatch, tmp_path):
     return module
 
 
-@pytest.mark.parametrize("command", ["bootstrap-platform", "repair-osc", "clean-stale", "deploy-inference", "deploy-users", "cleanup", "rotate-keys", "finish-rotation"])
+@pytest.mark.parametrize("command", ["bootstrap-platform", "bootstrap-confidential", "repair-osc", "clean-stale", "deploy-inference", "deploy-users", "cleanup", "rotate-keys", "finish-rotation"])
 def test_every_mutation_checks_exact_server_first(demo, monkeypatch, command):
     calls = []
     monkeypatch.setattr(sys, "argv", ["demo.py", command])
@@ -51,6 +51,34 @@ def test_guard_rejects_state_bound_to_another_target(demo, monkeypatch):
     demo.save("target.json", {**demo.TARGET, "azureSubscriptionID": "old-subscription"})
     with pytest.raises(RuntimeError, match="state belongs"):
         demo.guard()
+
+
+def test_fresh_network_is_bounded_idempotent_and_refuses_foreign_resources(demo, monkeypatch):
+    import copy
+    ids = demo.confidential.network_ids(demo)
+    objects = {ids["clusterVnet"]: {"id": ids["clusterVnet"], "properties": {
+        "addressSpace": {"addressPrefixes": ["10.0.0.0/22"]}}}}
+    writes = []
+    monkeypatch.setattr(demo, "get", lambda *a: {"spec": {
+        "clusterNetwork": [{"cidr": "10.128.0.0/14"}], "serviceNetwork": ["172.30.0.0/16"]}})
+    def request(resource_id, method="GET", data=None):
+        if method == "PUT":
+            assert resource_id in set(ids.values()) - {ids["clusterVnet"]}
+            writes.append(resource_id)
+            objects[resource_id] = {"id": resource_id, **copy.deepcopy(data)}
+            objects[resource_id]["properties"]["provisioningState"] = "Succeeded"
+            if "virtualNetworkPeerings/" in resource_id:
+                objects[resource_id]["properties"]["peeringState"] = "Connected"
+        return copy.deepcopy(objects.get(resource_id))
+    demo.confidential.network(demo, request)
+    assert len(writes) == 7
+    writes.clear()
+    demo.confidential.network(demo, request)
+    assert not writes
+    objects[ids["ip"]]["tags"] = {}
+    with pytest.raises(RuntimeError, match="unowned Azure"):
+        demo.confidential.network(demo, request)
+    assert not writes
 
 
 @pytest.mark.parametrize("kind,name,namespace", [

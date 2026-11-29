@@ -1,0 +1,4 @@
+apiVersion: v2
+name: melvin-confidential-foundation
+version: 0.1.0
+description: Fresh-cluster OSC confidential peer-pod configuration

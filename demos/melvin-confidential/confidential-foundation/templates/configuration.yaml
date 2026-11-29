@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: osc-feature-gates
+  labels: {saw.redhat.com/demo: melvin-confidential}
+data:
+  confidential: "true"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: peer-pods-cm
+  labels: {saw.redhat.com/demo: melvin-confidential}
+data:
+  CLOUD_PROVIDER: azure
+  VXLAN_PORT: "9000"
+  PROXY_TIMEOUT: 8m
+  AZURE_INSTANCE_SIZE: Standard_DC2as_v5
+  AZURE_INSTANCE_SIZES: Standard_DC2as_v5,Standard_DC4as_v5,Standard_DC8as_v5
+  AZURE_SUBNET_ID: {{ required "subnetID is required" .Values.subnetID | quote }}
+  AZURE_NSG_ID: {{ required "nsgID is required" .Values.nsgID | quote }}
+  AZURE_IMAGE_ID: {{ .Values.imageID | quote }}
+  AZURE_REGION: {{ required "region is required" .Values.region | quote }}
+  AZURE_RESOURCE_GROUP: {{ required "resourceGroup is required" .Values.resourceGroup | quote }}
+  TAGS: {{ printf "sawDemo=melvin-confidential,sawClusterID=%s" (required "clusterID is required" .Values.clusterID) | quote }}
+  PEERPODS_LIMIT_PER_NODE: "10"
+  ROOT_VOLUME_SIZE: "10"
+  DISABLECVM: "false"
+  INITDATA: {{ required "initdata is required" .Values.initdata | quote }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: peer-pods-secret
+  labels: {saw.redhat.com/demo: melvin-confidential}
+type: Opaque
+stringData: {{ required "credentials are required" .Values.credentials | toJson }}
+---
+apiVersion: kataconfiguration.openshift.io/v1
+kind: KataConfig
+metadata:
+  name: saw-confidential-kata
+  labels: {saw.redhat.com/demo: melvin-confidential}
+spec:
+  enablePeerPods: true
+  checkNodeEligibility: false
+  logLevel: info
+  kataConfigPoolSelector:
+    matchExpressions:
+      - {key: node-role.kubernetes.io/worker, operator: Exists}
+      - {key: node-role.kubernetes.io/control-plane, operator: DoesNotExist}
+      - {key: node-role.kubernetes.io/master, operator: DoesNotExist}

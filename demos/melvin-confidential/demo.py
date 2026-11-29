@@ -19,6 +19,7 @@ import users
 import verify
 import lifecycle
 import bootstrap
+import confidential
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -214,12 +215,13 @@ def runtimeclass():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("inspect", "bootstrap-platform", "repair-osc", "clean-stale", "deploy-inference", "deploy-users", "verify", "recording-links", "cleanup", "rotate-keys", "finish-rotation", "acme-auth", "acme-cleanup"))
+    parser.add_argument("command", choices=("inspect", "bootstrap-platform", "bootstrap-confidential", "repair-osc", "clean-stale", "deploy-inference", "deploy-users", "verify", "recording-links", "cleanup", "rotate-keys", "finish-rotation", "acme-auth", "acme-cleanup"))
     args = parser.parse_args()
     guard()
     this = sys.modules[__name__]
     commands = {"inspect": inspect, "repair-osc": repair_osc, "clean-stale": clean_stale,
                 "bootstrap-platform": lambda: bootstrap.platform(this),
+                "bootstrap-confidential": lambda: confidential.deploy(this),
                 "deploy-inference": lambda: inference.deploy(this),
                 "deploy-users": lambda: users.deploy(this),
                 "verify": lambda: verify.verify(this),
