@@ -15,12 +15,14 @@ import inference
 def azure_reader(d):
     data = d.get("secret", "peer-pods-secret", d.OSC)["data"]
     credential = {key: base64.b64decode(value).decode() for key, value in data.items()}
+    if credential["AZURE_SUBSCRIPTION_ID"] != d.AZURE_SUBSCRIPTION_ID:
+        raise RuntimeError("Azure credential belongs to another subscription")
     body = urllib.parse.urlencode({"grant_type": "client_credentials", "scope": "https://management.azure.com/.default",
         "client_id": credential["AZURE_CLIENT_ID"], "client_secret": credential["AZURE_CLIENT_SECRET"]}).encode()
     url = "https://login.microsoftonline.com/" + credential["AZURE_TENANT_ID"] + "/oauth2/v2.0/token"
     with urllib.request.urlopen(urllib.request.Request(url, data=body), timeout=30) as response:
         token = json.load(response)["access_token"]
-    prefix = "/subscriptions/" + credential["AZURE_SUBSCRIPTION_ID"] + "/resourceGroups/coco-azure-d5ft7-rg/providers/Microsoft.Compute/virtualMachines/"
+    prefix = "/subscriptions/" + credential["AZURE_SUBSCRIPTION_ID"] + "/resourceGroups/" + d.AZURE_RESOURCE_GROUP + "/providers/Microsoft.Compute/virtualMachines/"
 
     def read(instance):
         if not instance.startswith(prefix + "podvm-") or not re.fullmatch(r"[a-zA-Z0-9/_.-]+", instance):

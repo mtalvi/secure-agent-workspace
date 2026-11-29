@@ -1,0 +1,10 @@
+{
+  "api": "https://api.x3ealu9m.westus.aroapp.io:6443",
+  "clusterID": "1bed7686-3226-4d3f-85b3-93188bed7c2a",
+  "domain": "x3ealu9m.westus.aroapp.io",
+  "azureSubscriptionID": "1ef85589-af77-454a-ad02-1814094bb52b",
+  "azureResourceGroup": "aro-x3ealu9m",
+  "azureNetworkResourceGroup": "openenv-fvmsv",
+  "azureRegion": "westus",
+  "clusterGroup": "melvin"
+}

@@ -18,12 +18,17 @@ import inference
 import users
 import verify
 import lifecycle
+import bootstrap
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-STATE = HERE / ".state"
-API = "https://api.coco-azure.azure.openshiftpartnerlabs.com:6443"
-DOMAIN = "coco-azure.azure.openshiftpartnerlabs.com"
+TARGET = json.loads((HERE / "target.json").read_text())
+# A replacement cluster must never inherit keys, registrations, UIDs or passes.
+STATE = HERE / ".state" / TARGET["clusterID"]
+API = TARGET["api"]
+DOMAIN = TARGET["domain"]
+AZURE_RESOURCE_GROUP = TARGET["azureResourceGroup"]
+AZURE_SUBSCRIPTION_ID = TARGET["azureSubscriptionID"]
 HOST = "qwen-saw-demo-inference.apps." + DOMAIN
 OSC = "openshift-sandboxed-containers-operator"
 LABEL = "saw.redhat.com/demo"
@@ -61,9 +66,22 @@ def get(kind, name=None, namespace=None):
 
 def guard():
     if oc("whoami", "--show-server").stdout.strip().rstrip("/") != API:
-        raise RuntimeError("Refusing operation: the active API is not Melvin's cluster")
+        raise RuntimeError("Refusing operation: the active API is not the pinned demo cluster")
+    if get("clusterversion", "version")["spec"]["clusterID"] != TARGET["clusterID"]:
+        raise RuntimeError("Refusing operation: cluster identity differs from target.json")
+    if get("ingress.config.openshift.io", "cluster")["spec"]["domain"] != "apps." + DOMAIN:
+        raise RuntimeError("Refusing operation: ingress domain differs from target.json")
+    infra = get("infrastructure", "cluster")["status"]["platformStatus"]
+    if infra.get("type") != "Azure" or infra["azure"]["resourceGroupName"] != AZURE_RESOURCE_GROUP:
+        raise RuntimeError("Refusing operation: Azure resource group differs from target.json")
+    STATE.parent.mkdir(mode=0o700, exist_ok=True)
+    STATE.parent.chmod(0o700)
     STATE.mkdir(mode=0o700, exist_ok=True)
     STATE.chmod(0o700)
+    binding = STATE / "target.json"
+    if binding.exists() and load("target.json") != TARGET:
+        raise RuntimeError("Refusing operation: saved state belongs to another target")
+    save("target.json", TARGET)
 
 
 def save(name, value):
@@ -86,27 +104,30 @@ def clean_meta(obj):
 def inspect():
     inventory = {"observedAt": dt.datetime.now(dt.timezone.utc).isoformat(), "api": API,
                  "identity": oc("whoami").stdout.strip()}
+    resources = set(oc("api-resources", "-o", "name").stdout.splitlines())
     for resource in ("clusterversion", "nodes", "runtimeclasses", "kataconfigs", "storageclasses"):
-        inventory[resource] = get(resource)
+        present = any(r.split(".")[0] == resource or r.split(".")[0] == resource + "s" for r in resources)
+        inventory[resource] = get(resource) if present else {"items": []}
     inventory["operatorgroups"] = get("operatorgroups", namespace=OSC)
     inventory["oscCSV"] = get("csv", "sandboxed-containers-operator.v1.13.1", OSC)
     cm = get("configmap", "peer-pods-cm", OSC)
     allowed = {"AZURE_IMAGE_ID", "AZURE_INSTANCE_SIZE", "AZURE_INSTANCE_SIZES", "AZURE_REGION",
                "CLOUD_PROVIDER", "DISABLECVM", "PEERPODS_LIMIT_PER_NODE", "ROOT_VOLUME_SIZE"}
-    inventory["peerPods"] = {k: v for k, v in cm["data"].items() if k in allowed}
+    inventory["peerPods"] = {k: v for k, v in (cm or {}).get("data", {}).items() if k in allowed}
     inventory["applications"] = [{"metadata": clean_meta(a), "sources": [
         {k: s.get(k) for k in ("repoURL", "targetRevision", "path", "chart")}
         for s in (a["spec"].get("sources") or [a["spec"].get("source", {})])],
         "sync": a.get("status", {}).get("sync", {}).get("status"),
         "health": a.get("status", {}).get("health", {}).get("status")}
-        for a in get("applications.argoproj.io", namespace="vp-gitops")["items"]]
+        for a in (get("applications.argoproj.io", namespace="vp-gitops")["items"]
+                  if "applications.argoproj.io" in resources else [])]
     inventory["retainedStorage"] = []
     for ns in ("saw-hacohen", "saw-history-8a81a68c5f13c6e3"):
         inventory["retainedStorage"] += [{"metadata": clean_meta(p), "spec": p["spec"], "status": p.get("status")}
                                         for p in get("pvc", namespace=ns)["items"]]
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     save("inventory-" + stamp + ".json", inventory)
-    print(json.dumps({"api": API, "osc": inventory["oscCSV"]["status"]["phase"],
+    print(json.dumps({"api": API, "osc": (inventory["oscCSV"] or {}).get("status", {}).get("phase", "NotInstalled"),
                       "peerPods": inventory["peerPods"], "retainedPVCs": len(inventory["retainedStorage"]),
                       "inventory": "inventory-" + stamp + ".json"}, indent=2))
 
@@ -193,11 +214,12 @@ def runtimeclass():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("inspect", "repair-osc", "clean-stale", "deploy-inference", "deploy-users", "verify", "recording-links", "cleanup", "rotate-keys", "finish-rotation", "acme-auth", "acme-cleanup"))
+    parser.add_argument("command", choices=("inspect", "bootstrap-platform", "repair-osc", "clean-stale", "deploy-inference", "deploy-users", "verify", "recording-links", "cleanup", "rotate-keys", "finish-rotation", "acme-auth", "acme-cleanup"))
     args = parser.parse_args()
     guard()
     this = sys.modules[__name__]
     commands = {"inspect": inspect, "repair-osc": repair_osc, "clean-stale": clean_stale,
+                "bootstrap-platform": lambda: bootstrap.platform(this),
                 "deploy-inference": lambda: inference.deploy(this),
                 "deploy-users": lambda: users.deploy(this),
                 "verify": lambda: verify.verify(this),

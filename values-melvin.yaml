@@ -1,0 +1,73 @@
+# Minimal foundation for the four confidential-workspace recording clips.
+# Standalone demo releases own the workspaces, storage and Qwen endpoint.
+global:
+  webSearch:
+    enabled: false
+clusterGroup:
+  name: melvin
+  namespaces:
+    external-secrets:
+      operatorGroup: false
+    external-secrets-operator:
+      operatorGroup: true
+      targetNamespaces: []
+    vault:
+      operatorGroup: false
+    saw-keycloak:
+      operatorGroup: true
+      targetNamespaces: [saw-keycloak]
+    agent-sandbox-system:
+      operatorGroup: false
+    openshell-agents:
+      operatorGroup: false
+    openshift-opentelemetry-operator:
+      operatorGroup: true
+      targetNamespaces: []
+    openshift-sandboxed-containers-operator:
+      operatorGroup: true
+      targetNamespaces: [openshift-sandboxed-containers-operator]
+  subscriptions:
+    eso:
+      name: openshift-external-secrets-operator
+      namespace: external-secrets-operator
+      channel: stable-v1
+    rhbk:
+      name: rhbk-operator
+      namespace: saw-keycloak
+      channel: stable-v26
+    sandboxed-containers:
+      name: sandboxed-containers-operator
+      namespace: openshift-sandboxed-containers-operator
+      channel: stable
+      csv: sandboxed-containers-operator.v1.13.1
+    opentelemetry:
+      name: opentelemetry-product
+      namespace: openshift-opentelemetry-operator
+      channel: stable
+  applications:
+    openshift-external-secrets:
+      name: openshift-external-secrets
+      namespace: external-secrets
+      chart: openshift-external-secrets
+      chartVersion: 0.0.4
+    vault:
+      name: vault
+      namespace: vault
+      chart: hashicorp-vault
+      chartVersion: 0.1.12
+    openshell-keycloak:
+      name: openshell-keycloak
+      namespace: saw-keycloak
+      path: charts/openshell-keycloak
+      overrides:
+        - {name: relayProvisioner.enabled, value: "true"}
+    agent-sandbox:
+      name: agent-sandbox
+      namespace: agent-sandbox-system
+      path: charts/agent-sandbox
+      overrides:
+        - {name: enabled, value: "true"}
+    saw-telemetry:
+      name: saw-telemetry
+      namespace: openshell-agents
+      path: charts/saw-telemetry

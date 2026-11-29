@@ -21,7 +21,7 @@ def demo(monkeypatch, tmp_path):
     return module
 
 
-@pytest.mark.parametrize("command", ["repair-osc", "clean-stale", "deploy-inference", "deploy-users", "cleanup", "rotate-keys", "finish-rotation"])
+@pytest.mark.parametrize("command", ["bootstrap-platform", "repair-osc", "clean-stale", "deploy-inference", "deploy-users", "cleanup", "rotate-keys", "finish-rotation"])
 def test_every_mutation_checks_exact_server_first(demo, monkeypatch, command):
     calls = []
     monkeypatch.setattr(sys, "argv", ["demo.py", command])
@@ -29,6 +29,28 @@ def test_every_mutation_checks_exact_server_first(demo, monkeypatch, command):
     with pytest.raises(RuntimeError, match="active API"):
         demo.main()
     assert calls == [("whoami", "--show-server")]
+
+
+def test_guard_rejects_replacement_cluster_at_same_api(demo, monkeypatch):
+    monkeypatch.setattr(demo, "oc", lambda *a, **kw: SimpleNamespace(stdout=demo.API))
+    monkeypatch.setattr(demo, "get", lambda *a: {"spec": {"clusterID": "different-cluster"}})
+    with pytest.raises(RuntimeError, match="cluster identity"):
+        demo.guard()
+    assert not (demo.STATE / "target.json").exists()
+
+
+def test_guard_rejects_state_bound_to_another_target(demo, monkeypatch):
+    monkeypatch.setattr(demo, "oc", lambda *a, **kw: SimpleNamespace(stdout=demo.API))
+    objects = {
+        "clusterversion": {"spec": {"clusterID": demo.TARGET["clusterID"]}},
+        "ingress.config.openshift.io": {"spec": {"domain": "apps." + demo.DOMAIN}},
+        "infrastructure": {"status": {"platformStatus": {"type": "Azure", "azure": {
+            "resourceGroupName": demo.AZURE_RESOURCE_GROUP}}}},
+    }
+    monkeypatch.setattr(demo, "get", lambda kind, name: objects[kind])
+    demo.save("target.json", {**demo.TARGET, "azureSubscriptionID": "old-subscription"})
+    with pytest.raises(RuntimeError, match="state belongs"):
+        demo.guard()
 
 
 @pytest.mark.parametrize("kind,name,namespace", [

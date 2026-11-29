@@ -16,6 +16,8 @@ NAMESPACE = "saw-demo-install"
 def cloud(d):
     raw = d.get("secret", "peer-pods-secret", d.OSC)["data"]
     credentials = {k: base64.b64decode(v).decode() for k, v in raw.items()}
+    if credentials["AZURE_SUBSCRIPTION_ID"] != d.AZURE_SUBSCRIPTION_ID:
+        raise RuntimeError("Azure credential belongs to another subscription")
     form = urllib.parse.urlencode({"grant_type": "client_credentials", "scope": "https://management.azure.com/.default",
         "client_id": credentials["AZURE_CLIENT_ID"], "client_secret": credentials["AZURE_CLIENT_SECRET"]}).encode()
     with urllib.request.urlopen(urllib.request.Request("https://login.microsoftonline.com/" +
@@ -26,7 +28,7 @@ def cloud(d):
         if not re.fullmatch(r"[a-z0-9]{3,24}", account) or suffix not in ("", "/fileServices/default/shares"):
             raise RuntimeError("Storage account request is outside the demo inventory contract")
         base = "https://management.azure.com/subscriptions/" + credentials["AZURE_SUBSCRIPTION_ID"]
-        base += "/resourceGroups/coco-azure-d5ft7-rg/providers/Microsoft.Storage/storageAccounts/" + account
+        base += "/resourceGroups/" + d.AZURE_RESOURCE_GROUP + "/providers/Microsoft.Storage/storageAccounts/" + account
         req = urllib.request.Request(base + suffix + "?api-version=2023-05-01", method=method,
             headers={"Authorization": "Bearer " + token})
         with urllib.request.urlopen(req, timeout=45) as response:
@@ -63,7 +65,7 @@ def deploy(d):
     if pv["spec"]["claimRef"]["uid"] != pvc["metadata"]["uid"] or pv["spec"]["storageClassName"] != CLASS:
         raise RuntimeError("Storage probe ownership changed")
     group, account, share, *_ = pv["spec"]["csi"]["volumeHandle"].split("#")
-    if group != "coco-azure-d5ft7-rg":
+    if group != d.AZURE_RESOURCE_GROUP:
         raise RuntimeError("Storage account is outside the demo resource group")
     remote = cloud(d)(account)
     if remote.get("tags", {}).get("sawDemo") != d.DEMO:
@@ -96,7 +98,7 @@ def capture_accounts(d):
         if pv["spec"].get("claimRef", {}).get("namespace") not in allowed:
             raise RuntimeError("A non-demo namespace uses the demo storage class; inspect before cleanup")
         group, account, *_ = pv["spec"]["csi"]["volumeHandle"].split("#")
-        if group != "coco-azure-d5ft7-rg":
+        if group != d.AZURE_RESOURCE_GROUP:
             raise RuntimeError("Unexpected NFS storage resource group")
         remote = request(account)
         if remote.get("tags", {}).get("sawDemo") != d.DEMO:

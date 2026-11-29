@@ -4,11 +4,18 @@ This is a temporary integration for Beats **1, 2, 3 and 5a**. The recording gate
 is `./demo.sh verify`; a deployed manifest or a RuntimeClass name is not a pass.
 Read the latest verification report before recording.
 
-The target is exactly `https://api.coco-azure.azure.openshiftpartnerlabs.com:6443`.
-Every helper checks the current API before doing work. Standalone workspace
+The replacement target is exactly `https://api.x3ealu9m.westus.aroapp.io:6443`.
+`target.json` also pins its immutable cluster ID, ingress domain and Azure scope.
+Every helper checks the current API, cluster identity, domain and resource group
+before doing work. Operational state lives under `.state/<clusterID>/`; the old
+cluster's root `.state` files are retained privately as an archive and never loaded
+for this cluster. All keys, registrations, certificates and evidence are recreated.
+Standalone workspace
 releases live in `saw-demo-install`, governance in `saw-demo-platform`, and the
-inference server in `saw-demo-inference`. The shared Pattern keeps following
-Hadar's fork and its existing branch. This branch starts at PR #174's merge,
+inference server in `saw-demo-inference`. On this fresh cluster,
+`values-melvin.yaml` installs the minimal foundation from this fork: GitOps,
+Vault, External Secrets, Keycloak, Agent Sandbox, telemetry and OSC. The earlier
+cluster's shared Pattern is gone. This branch starts at PR #174's merge,
 `c44caef718307454d1d92f3b5d43139d485b65ba`.
 
 ## Credential claims
@@ -41,15 +48,25 @@ Run from this directory:
 
 ```sh
 ./demo.sh inspect
-./demo.sh repair-osc
-./demo.sh clean-stale
+./demo.sh bootstrap-platform
+# Configure and verify the fresh confidential peer-pod infrastructure next.
 ./demo.sh deploy-inference
 ./demo.sh deploy-users
 ./demo.sh verify
 ./demo.sh recording-links
 ```
 
-`inspect` saves the resource ownership/revision/runtime/storage inventory.
+`inspect` saves the resource ownership/revision/runtime/storage inventory and
+works before the optional operators are installed. `bootstrap-platform` requires
+a clean published commit, pins the installer to 0.0.20 and clustergroup to 0.9.58,
+then uses the repository's GitOps bootstrap and Pattern installation workflow.
+It does not read an old local values-secret file. Per-user demo credentials are
+created later by `deploy-users`. West US needs at least 14 DCASv5 vCPUs for the
+selected 8+4+2 VM sizes. Confidential runtime installation and Azure outbound
+networking must pass before inference/workspace deployment.
+
+The following two commands are retained for the original cluster's recovery;
+they are not prerequisites on a fresh cluster.
 `repair-osc` deletes only the older, unmanaged duplicate OperatorGroup after
 checking it has the same scope as the preserved GitOps group. It waits for the
 CSV to succeed and checks the existing KataConfig's three workers.
