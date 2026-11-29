@@ -238,7 +238,8 @@ configure that trust normally before recording. Inference has its separate
 publicly trusted certificate.
 
 Record each clip independently at **1920×1080**, with OpenClaw on the left and
-the relevant console/diagram tab on the right. Increase browser text size until
+the relevant console tab on the right. For Beat 2, show the diagram full-screen
+to keep its labels readable. Increase browser text size until
 the Secret field, runtime class and terminal error are readable. Close unrelated
 tabs and notifications. Use `recording-links` immediately before recording; it
 resolves live registration IDs, credential Secret names, pod/container names
@@ -252,9 +253,13 @@ results, and resets:
 - [Beat 3 — What is protected today](scripts/beat-3.md)
 - [Beat 5a — Try the terminal](scripts/beat-5a.md)
 
-Open [the staged architecture diagram](architecture.html) locally. Keys 1–4
-select stages, arrows advance/back, and R hides its controls. End Beat 5a at
-stage 4. The gateway stays outside the confidential boundary at every stage.
+Open [the staged architecture diagram](architecture.html) locally. Key **0**
+resets the Beat 2 starting state; keys **1 → 2 → 3** reveal the supervisor,
+Trustee's future evidence/key arrows, then TLS to Qwen, matching the manager's
+requested order. Arrow keys advance/back, and **R** hides the controls.
+The recording URL `architecture.html?stage=0&record=1` starts with controls
+hidden. End Beat 5a at stage **4**. The gateway stays outside the confidential
+VMs at every stage, and Trustee release remains explicitly marked as future work.
 
 ## Rotation and cleanup
 

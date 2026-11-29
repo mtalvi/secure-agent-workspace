@@ -1,23 +1,107 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Confidential workspaces — Melvin demo</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Confidential supervisor — Beat 2</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#10171e;color:#f2f7fb;font:22px system-ui,sans-serif}main{max-width:1760px;margin:auto;padding:54px 64px}header{display:flex;justify-content:space-between;align-items:center}.eyebrow{color:#9cbbc8;font-size:16px;letter-spacing:.13em;text-transform:uppercase}h1{font-size:46px;font-weight:650;margin:10px 0 42px}button{font:inherit;background:#243441;color:#e5f6ff;border:1px solid #58727f;padding:9px 16px;border-radius:8px;cursor:pointer}button[aria-current=true]{background:#c7f0dd;color:#123626}nav{display:flex;gap:10px}.canvas{position:relative;height:570px}.box{position:absolute;border:2px solid #7bc5ac;border-radius:20px;padding:28px;background:#152d2b;min-height:170px}.box h2{font-size:30px;margin:8px 0 16px}.tag{font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:#b6e6d3}.sub{font-size:20px;color:#d1dfe8}.agent{left:0;top:55px;width:27%}.supervisor{left:36%;top:55px;width:29%}.inference{right:0;top:55px;width:26%}.gateway{left:36%;top:310px;width:29%;border-color:#697c88;background:#1c2832;min-height:150px}.trustee{right:0;top:330px;width:26%;background:transparent;border:2px dashed #aab3e5;min-height:150px}.arrow{position:absolute;top:130px;text-align:center;color:#b6e6d3;font-size:30px}.a1{left:27%;width:9%}.a2{left:65%;width:9%}.arrow small{display:block;font-size:16px;margin-top:8px;color:#d1dfe8}.future-line{position:absolute;right:26%;top:390px;width:9%;border-top:3px dashed #aab3e5}.stage2,.stage3{opacity:0;transition:opacity .25s}body[data-stage="2"] .stage2,body[data-stage="3"] .stage2,body[data-stage="4"] .stage2,body[data-stage="3"] .stage3,body[data-stage="4"] .stage3{opacity:1}.note{font-size:21px;border-top:1px solid #435461;padding-top:22px;line-height:1.55;color:#bed0dc}.next{color:#d5d9ff;font-size:30px;font-weight:650;display:none}body[data-stage="4"] .next{display:block}.hint{font-size:15px;color:#8fa4b0;margin-top:20px}body.recording nav,body.recording .hint{visibility:hidden}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#202523;font-family:Arial,Helvetica,sans-serif}main{max-width:1920px;margin:auto;padding:24px 36px 16px}header{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:44px}.eyebrow{font-size:16px;letter-spacing:.08em;text-transform:uppercase;color:#56605b}nav{display:flex;flex-wrap:wrap;gap:8px}button{font:inherit;font-size:15px;background:#fff;color:#25312b;border:1px solid #b7bfb9;border-radius:6px;padding:8px 12px;cursor:pointer}button[aria-current=true]{background:#e6effb;border-color:#2d75cc;color:#174b8a}h1{font-size:clamp(25px,2.6vw,46px);font-weight:650;margin:14px 0 8px}.diagram{display:block;width:100%;height:auto;max-height:calc(100vh - 290px)}.label{font-size:29px;font-weight:650}.detail{font-size:25px;fill:#4b544e}.tag{font-size:19px;fill:#4b544e}.arrow-label{font-size:23px;fill:#4b544e}.future-text{fill:#685124}.outline{fill:#fff;stroke:#b8beb5;stroke-width:2.5}.boundary{fill:#f4f5f1;stroke:#bdc4b8;stroke-width:2.5;stroke-dasharray:9 8}.supervisor{fill:#e4efff;stroke:#2d75cc;stroke-width:3}.future-box{fill:#fffaf0;stroke:#a18243;stroke-width:2.5;stroke-dasharray:9 7}.line{fill:none;stroke:#98a194;stroke-width:2.5}.future-line{fill:none;stroke:#a18243;stroke-width:2.5;stroke-dasharray:9 7}.stage1,.stage2,.stage3{opacity:0;visibility:hidden;transition:opacity .22s}body[data-stage="1"] .stage1,body[data-stage="2"] .stage1,body[data-stage="3"] .stage1,body[data-stage="4"] .stage1,body[data-stage="2"] .stage2,body[data-stage="3"] .stage2,body[data-stage="4"] .stage2,body[data-stage="3"] .stage3,body[data-stage="4"] .stage3{opacity:1;visibility:visible}.closing{display:none;font-size:29px;font-weight:650;color:#685124;text-align:center;margin:0 0 14px}body[data-stage="4"] .closing{display:block}body[data-stage="4"] .diagram{max-height:calc(100vh - 340px)}.note{border-top:1px solid #ccd1ca;padding-top:13px;font-size:clamp(15px,1.25vw,21px);line-height:1.45;color:#414b45;margin:0}.hint{font-size:14px;line-height:1.5;color:#647067;margin:9px 0 0}body.recording nav,body.recording .hint{visibility:hidden}.status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media(max-width:900px){main{padding:16px}header{align-items:flex-start;flex-direction:column;gap:8px}nav{gap:5px}button{font-size:12px;padding:6px 8px}h1{margin-top:12px}.eyebrow{font-size:13px}}@media(prefers-reduced-motion:reduce){.stage1,.stage2,.stage3{transition:none}}
 </style>
-<body data-stage="1"><main><header><div class="eyebrow">Melvin cluster · implemented today</div><nav aria-label="Diagram stage"><button data-stage="1">1 · VMs</button><button data-stage="2">2 · TLS</button><button data-stage="3">3 · Next step</button><button data-stage="4">4 · Close</button></nav></header>
-<h1>Separate confidential VMs for agent and supervisor</h1>
-<div class="canvas">
-  <section class="box agent"><div class="tag">Confidential VM · DC4as_v5</div><h2>Agent / OpenClaw</h2><div class="sub">Receives a credential placeholder</div></section>
-  <div class="arrow a1">→<small>mediated<br>requests</small></div>
-  <section class="box supervisor"><div class="tag">Confidential VM · DC2as_v5</div><h2>OpenShell supervisor</h2><div class="sub">Handles credential use<br>Guest policy rejects admin exec</div></section>
-  <div class="arrow a2 stage2">→<small>verified<br>TLS</small></div>
-  <section class="box inference stage2"><div class="tag">Confidential VM · DC8as_v5</div><h2>Qwen inference</h2><div class="sub">Qwen3-4B · llama.cpp<br>TLS terminates inside the VM</div></section>
-  <section class="box gateway"><div class="tag" style="color:#bed0dc">Ordinary pod · outside the VM boundary</div><h2>OpenShell gateway</h2><div class="sub">Control namespace Secret → gateway → supervisor</div></section>
-  <svg class="stage3" style="position:absolute;left:65%;top:230px;width:9%;height:130px;overflow:visible" viewBox="0 0 140 130" aria-label="Next step: Trustee releases credentials to the supervisor"><defs><marker id="future-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10" fill="none" stroke="#aab3e5" stroke-width="1.5"/></marker></defs><path d="M 140 130 L 0 0" fill="none" stroke="#aab3e5" stroke-width="3" stroke-dasharray="8 7" marker-end="url(#future-arrow)"/></svg><section class="box trustee stage3"><div class="tag" style="color:#d5d9ff">Next step · not implemented</div><h2>Trustee</h2><div class="sub">Attestation-gated credential release to the supervisor</div></section>
-</div>
-<div class="next">Next: Trustee credential release</div>
-<div class="note">Today: inference credentials still have control-plane and gateway copies. No inference credential Secret is placed in the agent’s namespace. The server’s TLS and authentication files also originate from demo Secrets.</div>
-<div class="hint">Keys 1–4 select a stage. Arrow keys advance/back. R hides controls for recording. Reset to stage 1 before Beat 2.</div></main>
+</head>
+<body data-stage="0">
+<main>
+<header>
+  <div class="eyebrow">Melvin demo · confidential VMs today · Trustee next</div>
+  <nav aria-label="Diagram reveal stage">
+    <button type="button" data-stage="0">0 · Start</button>
+    <button type="button" data-stage="1">1 · Supervisor</button>
+    <button type="button" data-stage="2">2 · Trustee next</button>
+    <button type="button" data-stage="3">3 · TLS to Qwen</button>
+    <button type="button" data-stage="4">4 · Close</button>
+  </nav>
+</header>
+<h1>Confidential supervisor today. Attested credential release next.</h1>
+<svg class="diagram" viewBox="0 0 1760 810" role="img" aria-labelledby="diagram-title diagram-desc">
+  <title id="diagram-title">Agent and supervisor in separate confidential VMs, with future Trustee release and implemented TLS to Qwen</title>
+  <desc id="diagram-desc">The agent receives a credential placeholder. Its supervisor handles credential use and rejects administrator exec. Trustee evidence and conditional key release are a future step, shown with dashed arrows. Verified TLS terminates inside the confidential Qwen VM. The gateway is an ordinary pod, and control-plane and gateway credential copies remain today.</desc>
+  <defs>
+    <marker id="today-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#98a194"/></marker>
+    <marker id="next-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#a18243"/></marker>
+  </defs>
+  <rect class="boundary" x="590" y="35" width="530" height="650" rx="22"/>
+  <text class="label" x="855" y="84" text-anchor="middle">OpenShell sandbox</text>
+  <text class="tag" x="855" y="117" text-anchor="middle">Two separate confidential VMs</text>
+  <rect class="outline" x="625" y="150" width="460" height="165" rx="18"/>
+  <text class="label" x="855" y="198" text-anchor="middle">Agent VM · OpenClaw</text>
+  <text class="detail" x="855" y="241" text-anchor="middle">Receives a credential placeholder</text>
+  <text class="tag" x="855" y="282" text-anchor="middle">DC4as_v5 · implemented today</text>
+  <g class="stage1" data-reveal="supervisor">
+    <path class="line" d="M 855 315 V 438" marker-end="url(#today-arrow)"/>
+    <text class="arrow-label" x="882" y="373">Requests +</text>
+    <text class="arrow-label" x="882" y="404">placeholder</text>
+    <rect class="supervisor" x="625" y="445" width="460" height="205" rx="18"/>
+    <text class="label" x="855" y="489" text-anchor="middle">OpenShell supervisor</text>
+    <text class="detail" x="855" y="531" text-anchor="middle">Confidential VM · DC2as_v5</text>
+    <text class="detail" x="855" y="572" text-anchor="middle">Mediates credential use</text>
+    <text class="detail" x="855" y="613" text-anchor="middle">Guest policy denies admin exec</text>
+  </g>
+  <g class="stage2" data-reveal="trustee">
+    <rect class="future-box" x="35" y="427" width="330" height="220" rx="18"/>
+    <text class="tag future-text" x="200" y="464" text-anchor="middle">NEXT STEP · NOT IMPLEMENTED</text>
+    <text class="label" x="200" y="506" text-anchor="middle">Trustee</text>
+    <text class="detail" x="200" y="550" text-anchor="middle">Attestation policy</text>
+    <text class="detail" x="200" y="588" text-anchor="middle">Key broker (KBS)</text>
+    <text class="tag" x="200" y="623" text-anchor="middle">Planned credential source</text>
+    <path class="future-line" d="M 625 508 H 368" marker-end="url(#next-arrow)"/>
+    <text class="arrow-label future-text" x="495" y="488" text-anchor="middle">1 · evidence</text>
+    <path class="future-line" d="M 365 577 H 622" marker-end="url(#next-arrow)"/>
+    <text class="arrow-label future-text" x="495" y="613" text-anchor="middle">2 · key, if allowed</text>
+  </g>
+  <g class="stage3" data-reveal="tls">
+    <path class="line" d="M 1085 549 H 1302" marker-end="url(#today-arrow)"/>
+    <text class="arrow-label" x="1195" y="516" text-anchor="middle">Verified TLS</text>
+    <rect class="outline" x="1305" y="449" width="415" height="200" rx="18"/>
+    <text class="label" x="1512" y="495" text-anchor="middle">Confidential Qwen</text>
+    <text class="detail" x="1512" y="539" text-anchor="middle">Qwen3-4B · llama.cpp</text>
+    <text class="detail" x="1512" y="579" text-anchor="middle">TLS ends inside the VM</text>
+    <text class="tag" x="1512" y="619" text-anchor="middle">DC8as_v5 · implemented today</text>
+  </g>
+  <rect class="outline" x="35" y="709" width="1685" height="80" rx="12"/>
+  <text class="label" x="63" y="759">Gateway · ordinary pod</text>
+  <text class="detail" x="490" y="759">Outside the confidential VMs · Today: control Secret → gateway → supervisor</text>
+</svg>
+<p class="closing">Next: Trustee credential release</p>
+<p class="note"><strong>Today:</strong> inference credentials still have control-plane and gateway copies. The agent receives a placeholder; its namespace has no inference credential Secret. Qwen’s TLS and authentication files also originate from demo Secrets.</p>
+<p class="hint">Start at 0. Press 1 for the supervisor, 2 for Trustee’s future evidence/key arrows, 3 for TLS to Qwen. R hides controls. Press 4 for the Beat 5 closing state.</p>
+<p class="status" aria-live="polite" id="stage-status"></p>
+</main>
 <script>
-let stage=1;const buttons=[...document.querySelectorAll('button')];function show(n){stage=Math.max(1,Math.min(4,n));document.body.dataset.stage=stage;buttons.forEach(b=>b.setAttribute('aria-current',b.dataset.stage==stage))}buttons.forEach(b=>b.onclick=()=>show(+b.dataset.stage));document.addEventListener('keydown',e=>{if(/^[1-4]$/.test(e.key))show(+e.key);if(e.key==='ArrowRight')show(stage+1);if(e.key==='ArrowLeft')show(stage-1);if(e.key.toLowerCase()==='r')document.body.classList.toggle('recording')});show(1);
-</script></body></html>
+(() => {
+  const buttons = [...document.querySelectorAll('button[data-stage]')];
+  const names = ['Start: agent VM', 'Confidential supervisor', 'Next step: Trustee evidence and credential release', 'Verified TLS to confidential Qwen', 'Next: Trustee credential release'];
+  let stage = 0;
+  function show(value) {
+    stage = Math.max(0, Math.min(4, Number.isFinite(value) ? value : 0));
+    document.body.dataset.stage = String(stage);
+    buttons.forEach(button => button.setAttribute('aria-current', String(Number(button.dataset.stage) === stage)));
+    document.getElementById('stage-status').textContent = names[stage];
+    document.querySelectorAll('[data-reveal]').forEach(group => {
+      const threshold = {supervisor: 1, trustee: 2, tls: 3}[group.dataset.reveal];
+      group.setAttribute('aria-hidden', String(stage < threshold));
+    });
+  }
+  buttons.forEach(button => button.addEventListener('click', () => show(Number(button.dataset.stage))));
+  document.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+    if (/^[0-4]$/.test(event.key)) show(Number(event.key));
+    if (event.key === 'ArrowRight' || event.key === ' ') { event.preventDefault(); show(stage + 1); }
+    if (event.key === 'ArrowLeft') { event.preventDefault(); show(stage - 1); }
+    if (event.key.toLowerCase() === 'r') document.body.classList.toggle('recording');
+  });
+  const parameters = new URLSearchParams(window.location.search);
+  if (parameters.get('record') === '1') document.body.classList.add('recording');
+  show(Number(parameters.get('stage') || 0));
+})();
+</script>
+</body>
+</html>
