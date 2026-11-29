@@ -34,10 +34,23 @@ def saved_accounts(d):
     return saved
 
 
+def ingress_ca(d):
+    bundle = (d.get("configmap", "default-ingress-cert", "openshift-config-managed") or {}).get(
+        "data", {}).get("ca-bundle.crt", "")
+    if not bundle or "PRIVATE KEY" in bundle:
+        raise RuntimeError("The cluster's public ingress CA ConfigMap is missing or invalid")
+    return bundle
+
+
+def ingress_context(d):
+    context = ssl.create_default_context()
+    context.load_verify_locations(cadata=ingress_ca(d))
+    return context
+
+
 def keycloak(d):
     secret = d.get("secret", "openshell-keycloak-initial-admin", "saw-keycloak")["data"]
-    cert = d.get("secret", "router-certs-default", "openshift-ingress")["data"]["tls.crt"]
-    context = ssl.create_default_context(cadata=base64.b64decode(cert).decode())
+    context = ingress_context(d)
     base = "https://openshell-keycloak-ingress-saw-keycloak.apps." + d.DOMAIN
     form = urllib.parse.urlencode({"client_id": "admin-cli", "grant_type": "password",
         "username": base64.b64decode(secret["username"]).decode(),
@@ -125,8 +138,7 @@ def values(d, owner, account, pins, revision):
     defaults["stack"] = {
         "identity": {"revision": revision},
         "gateway": {"revision": revision, "values": {
-            "oidc": {"caConfigMap": owner + "-oidc-ca", "caBundle": base64.b64decode(
-                d.get("secret", "router-certs-default", "openshift-ingress")["data"]["tls.crt"]).decode()},
+            "oidc": {"caConfigMap": owner + "-oidc-ca", "caBundle": ingress_ca(d)},
             "kubernetes": {
             "gateway": {"image": pins["gatewayImage"]}, "supervisor": {"image": pins["supervisorImage"]},
             "workload": {"runtimeImage": pins["sandboxRuntimeImage"]},
@@ -164,9 +176,8 @@ def values(d, owner, account, pins, revision):
 def install(d, owner, path, action="apply"):
     environment = {**os.environ, "DEPLOYMENT_MODE": "kata" if owner == "confidential" else "container"}
     if action != "delete":
-        # Owner-route readiness visits the cluster's self-signed ingress. Add
-        # its public CA to normal roots; never disable certificate verification.
-        public = base64.b64decode(d.get("secret", "router-certs-default", "openshift-ingress")["data"]["tls.crt"]).decode()
+        # Combine normal roots with the cluster's public ingress trust bundle.
+        public = ingress_ca(d)
         roots = "".join(ssl.DER_cert_to_PEM_cert(c) for c in ssl.create_default_context().get_ca_certs(binary_form=True))
         trust = d.STATE / "cluster-trust.pem"
         trust.write_text(roots + public)

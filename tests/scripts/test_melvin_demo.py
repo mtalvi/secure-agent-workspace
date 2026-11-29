@@ -147,8 +147,7 @@ def test_initdata_includes_guest_service_activation_without_trustee(demo):
 
 
 def test_generated_site_passes_configuration_preflight(demo, monkeypatch):
-    import base64
-    monkeypatch.setattr(demo, "get", lambda *args: {"data": {"tls.crt": base64.b64encode(b"public-ca").decode()}})
+    monkeypatch.setattr(demo, "get", lambda *args: {"data": {"ca-bundle.crt": "public-ca"}})
     spec = importlib.util.spec_from_file_location("demo_preflight", ROOT / "charts/saw-portal-container/files/preflight.py")
     preflight = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(preflight)
@@ -178,8 +177,7 @@ def test_demo_storage_refuses_a_class_owned_by_another_release(demo, monkeypatch
 
 
 def test_generated_demo_uses_posix_shares_and_block_databases(demo, monkeypatch):
-    import base64
-    monkeypatch.setattr(demo, "get", lambda *args: {"data": {"tls.crt": base64.b64encode(b"public-ca").decode()}})
+    monkeypatch.setattr(demo, "get", lambda *args: {"data": {"ca-bundle.crt": "public-ca"}})
     pins = json.loads((DEMO / "pins.json").read_text())
     config = demo.users.values(demo, "baseline", {"subject": "subject", "registration": "a" * 16,
         "installationID": "installation"}, pins, "b" * 40)
@@ -189,6 +187,20 @@ def test_generated_demo_uses_posix_shares_and_block_databases(demo, monkeypatch)
     assert stack["audit"]["values"]["exchangeStorageClass"] == "saw-demo-nfs"
     assert stack["audit"]["values"]["historyStorageClass"] == "managed-csi"
     assert stack["audit"]["values"]["workspaceStorageClass"] == "managed-csi"
+
+
+def test_ingress_trust_uses_public_configmap_without_reading_router_keys(demo, monkeypatch):
+    def get(kind, name, ns):
+        assert (kind, name, ns) == ("configmap", "default-ingress-cert", "openshift-config-managed")
+        return {"data": {"ca-bundle.crt": "public-ca"}}
+    monkeypatch.setattr(demo, "get", get)
+    assert demo.users.ingress_ca(demo) == "public-ca"
+
+
+def test_ingress_trust_rejects_a_private_key(demo, monkeypatch):
+    monkeypatch.setattr(demo, "get", lambda *a: {"data": {"ca-bundle.crt": "-----BEGIN PRIVATE KEY-----"}})
+    with pytest.raises(RuntimeError, match="missing or invalid"):
+        demo.users.ingress_ca(demo)
 
 
 @pytest.mark.parametrize("policy_denial", [False, True])

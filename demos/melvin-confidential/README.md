@@ -119,8 +119,10 @@ does not support the gate publisher's filesystem requirements. Azure rounds
 each NFS share up to 100 GiB; these demo shares are temporary. See
 [OpenShift Azure File NFS support](https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/storage/using-container-storage-interface-csi)
 and [NFS filesystem semantics](https://learn.microsoft.com/en-us/azure/storage/files/files-nfs-protocol).
-The existing ingress certificate is explicitly
-trusted for gateway OIDC discovery and browser relay registration/login through
+The cluster's public `openshift-config-managed/default-ingress-cert` ConfigMap
+provides ingress trust, so helpers support ARO's custom certificate Secret names
+without reading router private keys. Normal system roots remain enabled. The
+ingress certificate is explicitly trusted for gateway OIDC discovery and browser relay registration/login through
 public CA ConfigMaps, and for the installer's owner-route checks through an
 additional public CA bundle. Inference
 continues to use its publicly trusted certificate.

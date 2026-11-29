@@ -51,8 +51,7 @@ def protocol():
 
 def owner_token(owner):
     account = d.users.saved_accounts(d)[owner]
-    cert = d.get("secret", "router-certs-default", "openshift-ingress")["data"]["tls.crt"]
-    context = ssl.create_default_context(cadata=base64.b64decode(cert).decode())
+    context = d.users.ingress_context(d)
     issuer = "https://openshell-keycloak-ingress-saw-keycloak.apps." + d.DOMAIN + "/realms/openshell"
     form = urllib.parse.urlencode({"client_id": "openshell-cli", "grant_type": "password",
         "username": owner, "password": account["password"], "scope": "openid"}).encode()
