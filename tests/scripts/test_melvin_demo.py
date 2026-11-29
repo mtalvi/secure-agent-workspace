@@ -168,6 +168,25 @@ def test_existing_keycloak_username_without_saved_subject_is_not_adopted(demo, m
         demo.users.accounts(demo)
 
 
+def test_demo_inference_route_pass_preserves_boundary_and_scopes_router_https(demo, monkeypatch):
+    import yaml
+    monkeypatch.setattr(demo, "get", lambda *args: {"data": {"ca-bundle.crt": "public-ca"}})
+    pins = json.loads((DEMO / "pins.json").read_text())
+    config = demo.users.values(demo, "baseline", {"subject": "subject", "registration": "a" * 16,
+        "installationID": "installation"}, pins, "b" * 40)
+    network = config["containerDefaults"]["stack"]["policy"]["values"]["network"]
+    original = yaml.safe_load((ROOT / "charts/saw-portal-container/values.yaml").read_text())[
+        "siteDefaults"]["stack"]["policy"]["values"]["network"]
+    assert network["priority"] == original["priority"]
+    assert network["publicHTTPS"] is True
+    assert network["egress"][:-1] == original["egress"]
+    assert network["egress"][-1] == {"name": "demo-inference-ingress", "to": [{"pods": {
+        "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "openshift-ingress"}},
+        "podSelector": {"matchLabels": {"ingresscontroller.operator.openshift.io/deployment-ingresscontroller": "default"}}}}],
+        "ports": [{"portNumber": {"protocol": "TCP", "port": 443}}]}
+    assert config["users"][0]["customInferenceURL"] == "https://" + demo.HOST + "/v1"
+
+
 def test_demo_storage_refuses_a_class_owned_by_another_release(demo, monkeypatch):
     monkeypatch.setattr(demo, "get", lambda *args: {"metadata": {"labels": {demo.LABEL: demo.DEMO},
         "annotations": {"meta.helm.sh/release-name": "shared-storage", "meta.helm.sh/release-namespace": "other"}}})

@@ -130,6 +130,16 @@ public CA ConfigMaps, and for the installer's owner-route checks through an
 additional public CA bundle. Inference
 continues to use its publicly trusted certificate.
 
+The reviewed supervisor egress boundary includes an HTTPS pass to the default
+router pods in `openshift-ingress`. This permits the same-cluster Qwen Route
+when OVN evaluates its private router destination after load-balancer address
+translation. DNS, gateway and workload passes are preserved; other private
+destinations remain denied. OpenShell and demo governance still restrict the
+inference provider to the exact Qwen hostname on port 443. A change to this
+reviewed boundary requires deletion and a new registration, following the
+[installation lifecycle](../../docs/container-installation.md); do not patch
+an enrolled boundary or its immutable publication in place.
+
 An owner API rehearsal is available after enrollment:
 
 ```sh

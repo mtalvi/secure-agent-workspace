@@ -127,6 +127,18 @@ def governance(d, pins):
 
 def values(d, owner, account, pins, revision):
     base = yaml.safe_load((d.ROOT / "overrides/saw-container-defaults.yaml").read_text())
+    # List overrides replace Helm defaults. Keep the existing DNS, gateway and
+    # workload passes when adding this site's same-cluster inference route.
+    chart = yaml.safe_load((d.ROOT / "charts/saw-portal-container/values.yaml").read_text())
+    network = chart["siteDefaults"]["stack"]["policy"]["values"]["network"]
+    network["publicHTTPS"] = True
+    # OVN can evaluate the router's private pod address after LoadBalancer DNAT.
+    # Permit only the default ingress pods on HTTPS, before private-range deny.
+    # OpenShell separately restricts the provider to the reviewed Qwen hostname.
+    network["egress"].append({"name": "demo-inference-ingress", "to": [{"pods": {
+        "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "openshift-ingress"}},
+        "podSelector": {"matchLabels": {"ingresscontroller.operator.openshift.io/deployment-ingresscontroller": "default"}}}}],
+        "ports": [{"portNumber": {"protocol": "TCP", "port": 443}}]})
     defaults = base["containerDefaults"]
     defaults["governanceNamespace"] = GOV
     defaults["auditReceipts"] = True
@@ -144,7 +156,7 @@ def values(d, owner, account, pins, revision):
             "workload": {"runtimeImage": pins["sandboxRuntimeImage"]},
             "storage": {"className": storage.CLASS, "gatewayClassName": "managed-csi",
                         "gatewayClaimName": owner + "-gateway-sqlite"}}}},
-        "policy": {"revision": revision, "values": {"network": {"publicHTTPS": True}}},
+        "policy": {"revision": revision, "values": {"network": network}},
         "audit": {"revision": revision, "values": {"storageClass": storage.CLASS, "exchangeStorageClass": storage.CLASS,
             "workspaceStorageClass": "managed-csi", "historyStorageClass": "managed-csi",
             "historyClaimName": owner + "-history-sqlite"}}}
