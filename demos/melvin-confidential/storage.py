@@ -48,8 +48,26 @@ def owned_class(d):
     return obj
 
 
+def reset_pruned_probe(d):
+    """Recreate only our completed Job when its log-bearing pod was collected."""
+    job = d.get("job", "melvin-storage-probe", NAMESPACE)
+    if not job or job.get("status", {}).get("succeeded") != 1:
+        return
+    meta = job["metadata"]
+    if any(any(owner.get("uid") == meta["uid"] for owner in pod["metadata"].get("ownerReferences", []))
+           for pod in d.get("pods", namespace=NAMESPACE)["items"]):
+        return
+    if (meta.get("annotations", {}).get("meta.helm.sh/release-name") != RELEASE or
+            meta.get("annotations", {}).get("meta.helm.sh/release-namespace") != NAMESPACE):
+        raise RuntimeError("Refusing to reset a storage probe outside the demo release")
+    d.save("storage-probe-pruned-job.json", {"uid": meta["uid"], "status": job["status"],
+        "reason": "Completed probe pod was garbage-collected; rerun through its owning release"})
+    d.oc("delete", "job", "melvin-storage-probe", "-n", NAMESPACE, "--wait=true", "--timeout=60s", timeout=75)
+
+
 def deploy(d):
     owned_class(d)
+    reset_pruned_probe(d)
     pins = json.loads((d.HERE / "pins.json").read_text())
     values = d.save("storage-values.json", {"image": pins["pythonImage"], "probe": True})
     d.run("helm", "upgrade", "--install", RELEASE, str(d.HERE / "storage"), "-n", NAMESPACE,

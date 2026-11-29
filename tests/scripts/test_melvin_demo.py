@@ -189,6 +189,31 @@ def test_generated_demo_uses_posix_shares_and_block_databases(demo, monkeypatch)
     assert stack["audit"]["values"]["workspaceStorageClass"] == "managed-csi"
 
 
+@pytest.mark.parametrize("pod_retained,owned", [(False, True), (True, True), (False, False)])
+def test_pruned_storage_probe_reruns_only_its_owned_job_and_keeps_storage(demo, monkeypatch, pod_retained, owned):
+    storage = demo.users.storage
+    job = {"metadata": {"uid": "probe-uid", "annotations": {
+        "meta.helm.sh/release-name": storage.RELEASE if owned else "other-release",
+        "meta.helm.sh/release-namespace": storage.NAMESPACE}}, "status": {"succeeded": 1}}
+    def get(kind, name=None, namespace=None):
+        if kind == "job":
+            assert (name, namespace) == ("melvin-storage-probe", storage.NAMESPACE)
+            return job
+        assert (kind, namespace) == ("pods", storage.NAMESPACE)
+        return {"items": [{"metadata": {"ownerReferences": [{"uid": "probe-uid"}]}}] if pod_retained else []}
+    calls = []
+    monkeypatch.setattr(demo, "get", get)
+    monkeypatch.setattr(demo, "oc", lambda *args, **kwargs: calls.append(args))
+    if not owned:
+        with pytest.raises(RuntimeError, match="outside the demo release"):
+            storage.reset_pruned_probe(demo)
+        assert not calls
+    else:
+        storage.reset_pruned_probe(demo)
+        assert calls == ([] if pod_retained else [("delete", "job", "melvin-storage-probe", "-n", storage.NAMESPACE,
+                                                   "--wait=true", "--timeout=60s")])
+
+
 def test_ingress_trust_uses_public_configmap_without_reading_router_keys(demo, monkeypatch):
     def get(kind, name, ns):
         assert (kind, name, ns) == ("configmap", "default-ingress-cert", "openshift-config-managed")

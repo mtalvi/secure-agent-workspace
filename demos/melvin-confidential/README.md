@@ -114,7 +114,10 @@ username without the matching saved subject is never adopted.
 Gateway and audit-writer SQLite databases, the OpenClaw workspace and the
 controller ledger use `managed-csi` block claims. Gate and audit exchange files use the
 demo-owned `saw-demo-nfs` class. Its disposable probe verifies POSIX permissions,
-ownership, hard links, rename and locking before enrollment. Azure Files SMB
+ownership, hard links, rename and locking before enrollment.
+If garbage collection removed a completed probe's pod and logs, the helper
+records the old Job's provenance and reruns that Job through its owning Helm
+release, preserving the probe PVC and all workspace storage. Azure Files SMB
 does not support the gate publisher's filesystem requirements. Azure rounds
 each NFS share up to 100 GiB; these demo shares are temporary. See
 [OpenShift Azure File NFS support](https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/storage/using-container-storage-interface-csi)
