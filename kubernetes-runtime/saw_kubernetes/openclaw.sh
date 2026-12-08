@@ -2,8 +2,14 @@ set -eu
 umask 077
 export HOME=/sandbox/workspace OPENCLAW_HOME=/sandbox/workspace
 export OPENCLAW_CONFIG_PATH=/sandbox/workspace/.openclaw/openclaw.json
-export TMPDIR=/sandbox/workspace/.openclaw/state SQLITE_TMPDIR=/sandbox/workspace/.openclaw/state
-mkdir -p "$TMPDIR"
+# OpenClaw 2026.11.8 refuses a temp root with a group- or world-writable
+# ancestor that lacks the sticky bit. Kubernetes fsGroup makes the volume
+# root /sandbox/workspace group-writable (and /sandbox is too), so keep the
+# temp root in a private directory under the sticky /tmp instead.
+export TMPDIR="/tmp/openclaw-$(id -u)" SQLITE_TMPDIR="/tmp/openclaw-$(id -u)"
+mkdir -p -m 700 "$TMPDIR"
+# The config directory used to be created as a side effect of TMPDIR.
+mkdir -p "$(dirname "$OPENCLAW_CONFIG_PATH")"
 # Only the stock gateway's injected placeholder is visible here. Keep its
 # environment reference in the config so the supervisor can rotate it.
 node - "$1" <<'JS'
