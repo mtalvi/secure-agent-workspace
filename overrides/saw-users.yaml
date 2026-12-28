@@ -12,7 +12,19 @@
 #       deployment: {mode: container}
 #     pruneOnRemove: true
 #
-users: []
+users:
+  - name: astravm
+    profiles: [ci-nvidia]
+    webSearch: {enabled: false}
+    harnessEnabled: true
+    values:
+      vm:
+        liveInputs: true
+        reconcileSandboxImages: true
+    sandboxOverrides:
+      - workspace: default
+        name: openclaw
+        harnessRef: {name: ds-default}
 
 # Opt in only for users of a configured custom-inference endpoint. Match
 # the host of deploymentProfiles.custom-inference (overrides/governance-profiles.yaml).

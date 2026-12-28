@@ -1,0 +1,9 @@
+{
+  "id": "astra-echo",
+  "name": "Astra echo",
+  "description": "Sample tool delivered by a SAW harness bundle. Echoes its input; no network.",
+  "categories": ["other"],
+  "contracts": { "tools": ["astra_echo"] },
+  "activation": { "onStartup": true },
+  "configSchema": { "type": "object", "additionalProperties": false }
+}
