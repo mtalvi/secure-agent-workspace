@@ -180,6 +180,10 @@ workspace in namespace `saw-<name>`.
 
 ### VM workspace
 
+For several sandboxes on one VM, see the [Astra VM blueprint](docs/astra-vm.md)
+and [working example](examples/saw/astra-vm.yaml). One GitOps repository can
+serve all users; no per-VM fork or SSH setup script is required.
+
 1. Add the entry:
 
    ```yaml
