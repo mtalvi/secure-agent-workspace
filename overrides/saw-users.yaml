@@ -12,7 +12,13 @@
 #       deployment: {mode: container}
 #     pruneOnRemove: true
 #
-users: []
+users:
+  - name: vm-live-test
+    profiles: [ci-nvidia]
+    webSearch: {enabled: false}
+    values:
+      vm:
+        liveInputs: true
 
 # Opt in only for users of a configured custom-inference endpoint. Match
 # the host of deploymentProfiles.custom-inference (overrides/governance-profiles.yaml).
