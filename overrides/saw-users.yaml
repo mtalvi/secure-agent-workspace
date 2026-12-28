@@ -17,6 +17,8 @@ users:
     profiles: [ci-nvidia]
     webSearch: {enabled: false}
     values:
+      governance:
+        timeout: 750ms
       vm:
         liveInputs: true
 
