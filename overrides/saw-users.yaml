@@ -28,10 +28,11 @@ users:
       - workspace: default
         name: nemoclaw
         enabled: true
+        image: ghcr.io/validatedpatterns-sandbox/nemoclaw-sandbox@sha256:4fd2e15d3da42cc2365d68ff9f7f8f21c21c643474f75cdcda091337d01270b8
       - workspace: default
         name: research
         from: toolbox
-        image: ghcr.io/nvidia/openshell-community/sandboxes/base@sha256:aeef1c63f00e2913ea002ccb3aaf925f338b5c5d70e63576f0d95c16a138044e
+        image: ghcr.io/nvidia/openshell-community/sandboxes/base@sha256:e29a8e98c1399aa08a8c624d758d1814b6edbe0302eb570c0468a6d3e811d167
 
 # Opt in only for users of a configured custom-inference endpoint. Match
 # the host of deploymentProfiles.custom-inference (overrides/governance-profiles.yaml).
