@@ -13,7 +13,7 @@ rules:
       - oc delete
   - id: exec-git-status
     tool: exec
-    action: deny
+    action: allow
     whenCommandMatches:
       - git status
   - id: exec-git-diff
