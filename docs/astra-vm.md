@@ -14,6 +14,8 @@ SSH is for diagnostics, not provisioning.
 2. Push the deployment branch and run `./pattern.sh make install` from it
    (add `WEB_SEARCH_ENABLED=false` without a Brave key). Wait for Virtualization,
    Keycloak and secret synchronization. Run `make virtiofs-check` before enrollment.
+   On a fresh cluster, the [ingress CA job](deployment-guide.md) runs every ten
+   minutes. A VM waiting for `saw-ingress-ca` can start once that Secret syncs.
 3. To build instead of mirror, use `make gateway-build-podman` in a dedicated
    build environment. The [image chart](../image-builder-charts/helm/openshell-gateway-image)
    customizes a Fedora Cloud qcow2 with `virt-customize` and publishes it to
